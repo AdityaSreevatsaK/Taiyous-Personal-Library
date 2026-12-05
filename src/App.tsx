@@ -1177,7 +1177,7 @@ export default function App() {
       setBooks(remaining);
       setCachedEpubIds(ids => ids.filter(id => id !== current.id));
       setDetailsId(id => id === current.id ? null : id);
-      navigate(request.fromMaster ? '/master-controls' : '/', true);
+      navigate(request.fromMaster && !request.fromNovelDetails ? '/master-controls' : '/', true);
       setNotice(`“${current.title}” removed from your private cloud library and this browser. Keep a backup for recovery.`);
       setError(null);
       return;
@@ -1192,7 +1192,7 @@ export default function App() {
       setBooks(remaining);
       setCachedEpubIds(ids => ids.filter(id => id !== current.id));
       setDetailsId(id => id === current.id ? null : id);
-      navigate(request.fromMaster ? '/master-controls' : '/', true);
+      navigate(request.fromMaster && !request.fromNovelDetails ? '/master-controls' : '/', true);
       setNotice(`Local novel “${current.title}” removed from this device only.`);
       setError(null);
       return;
@@ -1346,7 +1346,7 @@ export default function App() {
     masterExportedEpubs.current.add(id);
   }, [downloadEpub]);
 
-  const masterDeleteNovel = useCallback(async (id: string) => {
+  const masterDeleteNovel = useCallback(async (id: string, fromNovelDetails = false) => {
     await ownerPost('verify');
     const book = booksRef.current.find(item => item.id === id);
     if (!book) throw new Error('Novel no longer exists; refresh Master Controls.');
@@ -1354,7 +1354,7 @@ export default function App() {
     // export of this exact immutable EPUB before a destructive operation;
     // the old invisible precondition made Delete copy appear to do nothing.
     setOwnerRequest({ kind: book.cloud ? 'hosted-novel' : 'local-novel',
-      id: book.id, title: book.title, fromMaster: true });
+      id: book.id, title: book.title, fromMaster: true, fromNovelDetails });
   }, []);
 
   const masterArchiveStale = useCallback(async (): Promise<number> => {
@@ -1617,6 +1617,11 @@ export default function App() {
         onSaveOffline={() => makeAvailableOffline(detailBook)}
         onRemoveOffline={() => requestRemoveOffline(detailBook)}
         onDeleteLocal={() => removeBook(detailBook)}
+        masterActions={{ onSaveRating:masterSaveRating, onCorrectMetadata:masterCorrectMetadata,
+          onCorrectPublicationStatus:masterCorrectPublicationStatus, onMarkCompleted:masterMarkCompleted,
+          onResetProgress:masterResetProgress, onSaveTags:masterSaveTags, onSaveSummary:masterSaveSummary,
+          onSaveReview:masterSaveReview, onExportEpub:masterExportEpub,
+          onDeleteNovel:id=>masterDeleteNovel(id,true) }}
         onDownloadArchive={cloudSession && findCloudEntryForBook([...cloudEntries.current.values()], detailBook)?.archivePath
           ? () => downloadArchive(detailBook) : undefined}
         cloudConnected={!!cloudSession && !!cloudRepo}

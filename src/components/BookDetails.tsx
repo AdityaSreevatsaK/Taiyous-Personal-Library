@@ -23,6 +23,8 @@ import { isFinished, isOngoingNovel, readingProgressLabel } from '../lib/reading
 import { publicationStatusDisplay, publicationStatusTone } from '../lib/publication-status';
 import { openInternalLinkInCurrentTab, openNovelInCurrentTab, revealClippedLinkTitle } from '../lib/novel-links';
 import type { ChapterItem, LibraryBook, ReaderTheme } from '../types';
+import NovelMasterDialog from './NovelMasterDialog';
+import type { NovelMasterActions } from './NovelMasterEditor';
 
 interface Props {
   book: LibraryBook;
@@ -42,6 +44,7 @@ interface Props {
   onSaveOffline: () => void;
   onRemoveOffline: () => void;
   onDeleteLocal: () => void;
+  masterActions: NovelMasterActions;
   onDownloadArchive?: () => Promise<void>;
   cloudConnected: boolean;
   cloudRepo: string;
@@ -58,7 +61,9 @@ interface Props {
   error: string | null;
 }
 
-export default function BookDetails({ book, availableTags, theme, onThemeChange, onBack, collections, membershipPaths, onBrowseLibrary, onToggleCollection, onCreateCollectionForBook, onRead, readHref, onDownloadEpub, isCachedOffline, onSaveOffline, onRemoveOffline, onDeleteLocal, onDownloadArchive, cloudConnected, cloudRepo, cloudSession, onReadChapter, onLoadChapters, onSaveTags, onSaveSummary, onSaveReview, onSetTrial, onBrowseTag, onBrowseAuthor, onMarkCompleted, error }: Props) {
+export default function BookDetails({ book, availableTags, theme, onThemeChange, onBack, collections, membershipPaths, onBrowseLibrary, onToggleCollection, onCreateCollectionForBook, onRead, readHref, onDownloadEpub, isCachedOffline, onSaveOffline, onRemoveOffline, onDeleteLocal, masterActions, onDownloadArchive, cloudConnected, cloudRepo, cloudSession, onReadChapter, onLoadChapters, onSaveTags, onSaveSummary, onSaveReview, onSetTrial, onBrowseTag, onBrowseAuthor, onMarkCompleted, error }: Props) {
+  const [masterNovelId, setMasterNovelId] = useState<string|null>(null);
+  useEffect(()=>{setMasterNovelId(null);},[book.id]);
   const [tagInput, setTagInput] = useState('');
   const [tagDraft, setTagDraft] = useState<string[]>(() => book.personalTags || []);
   const [editingSummary, setEditingSummary] = useState(false);
@@ -347,6 +352,8 @@ export default function BookDetails({ book, availableTags, theme, onThemeChange,
                 <p className="details-help">This is the original uploaded archive. For normal reading and offline use, choose EPUB.</p>
                 <button type="button" className="secondary-button" disabled={downloading} onClick={prepareArchive}><Download size={15} /> Download original ZIP</button>
               </details>}
+              <button type="button" className="secondary-button" onClick={()=>setMasterNovelId(book.id)}><LockKeyhole size={15}/> Novel master controls</button>
+              {masterNovelId===book.id&&<NovelMasterDialog key={book.id} book={book} theme={theme} libraryTags={availableTags} actions={masterActions} onClose={()=>setMasterNovelId(null)}/>}
               <button type="button" className="details-delete-novel" onClick={onDeleteLocal}><Trash2 size={15} />
                  {book.cloud ? 'Delete novel from library (Owner mode)' : 'Remove local novel (Owner mode)'}
                </button>

@@ -1026,6 +1026,46 @@ try {
     if (new URL(page.url()).pathname !== '/') throw new Error('Home hyperlink did not navigate to /');
     await page.goBack({ waitUntil: 'domcontentloaded' });
     await page.getByRole('heading', { name: 'Sample Library Book' }).waitFor();
+    const novelMasterUrl = new URL(page.url()).pathname;
+    await page.getByRole('button', { name:'Novel master controls', exact:true }).click();
+    const novelMaster = page.getByRole('dialog', { name:'Novel master controls' });
+    await novelMaster.getByText(/Owner mode is not configured/).waitFor();
+    if(await novelMaster.getByLabel('Correct title').count())throw Error('Unconfigured novel editor exposed controls');
+    await novelMaster.getByRole('button',{name:'Close novel master controls'}).click();
+    let novelUnlocked=false, novelVerifications=0, unlockRequests=0;
+    await page.route('**/api/owner?**',route=>{
+      const action=new URL(route.request().url()).searchParams.get('action');
+      if(action==='unlock'){unlockRequests++;novelUnlocked=route.request().postDataJSON().passphrase==='synthetic-owner-passphrase';}
+      if(action==='verify')novelVerifications++;
+      // Even a previously unlocked global grant must not bypass a fresh
+      // password entry in the selected-novel popup.
+      return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({
+        configured:true,unlocked:action==='status'||novelUnlocked,expiresAt:Date.now()+600000
+      })});
+    });
+    await page.getByRole('button',{name:'Novel master controls',exact:true}).click();
+    await novelMaster.getByLabel('Owner passphrase').waitFor();
+    if(await novelMaster.getByLabel('Correct title').count())throw Error('Novel editor skipped fresh password');
+    await novelMaster.getByLabel('Owner passphrase').fill('incorrect-test-passphrase');
+    await novelMaster.getByRole('button',{name:'Unlock novel controls'}).click();
+    await novelMaster.getByText('Owner access was not granted.').waitFor();
+    if(await novelMaster.getByLabel('Correct title').count())throw Error('Invalid password exposed editor');
+    await novelMaster.getByLabel('Owner passphrase').fill('synthetic-owner-passphrase');
+    await novelMaster.getByRole('button',{name:'Unlock novel controls'}).click();
+    const authorField=novelMaster.getByLabel('Correct author');
+    await authorField.waitFor();
+    const originalAuthor=await authorField.inputValue();
+    await authorField.fill('Synthetic owner edit');
+    await novelMaster.getByRole('button',{name:'Save title and author'}).click();
+    await page.getByRole('dialog',{name:'Save corrected metadata?'}).getByRole('button',{name:'Save changes'}).click();
+    await novelMaster.getByText('Title and author saved').waitFor();
+    if(new URL(page.url()).pathname!==novelMasterUrl||novelVerifications<1||unlockRequests!==2)throw Error('Novel master edit navigated or skipped verification');
+    await authorField.fill(originalAuthor);
+    await novelMaster.getByRole('button',{name:'Save title and author'}).click();
+    await page.getByRole('dialog',{name:'Save corrected metadata?'}).getByRole('button',{name:'Save changes'}).click();
+    await novelMaster.getByText('Title and author saved').waitFor();
+    await novelMaster.getByRole('button',{name:'Close novel master controls'}).click();
+    await page.unroute('**/api/owner?**');
     await page.getByRole('button', { name: 'Remove local novel (Owner mode)' }).click();
     await page.getByRole('dialog', { name: 'Remove local novel' }).waitFor();
     await page.getByText(/Owner mode is not configured/).waitFor();

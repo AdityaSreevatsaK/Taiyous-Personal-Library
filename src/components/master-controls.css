@@ -251,3 +251,13 @@
 @media(max-width:480px) {
   .master-subnavigation button {flex:1 1 auto;}
 }
+
+/* Scoped, responsive novel controls: reuse the record editor without a table. */
+.novel-owner-shade{z-index:9000}
+.novel-owner-dialog.is-unlocked{width:min(940px,100%);max-height:90dvh}
+.novel-owner-dialog .novel-master-panel{padding:0;margin:16px 0 0;max-width:100%}
+.novel-master-editor{margin-top:18px}
+.novel-master-editor button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:9px 12px;border:1px solid var(--border);border-radius:7px;background:var(--pale);color:var(--text);font-size:12px;font-weight:700;cursor:pointer}
+.novel-master-editor textarea{min-height:90px}
+.novel-master-panel.theme-night{--master-danger-ink:#ffc1c9;--master-danger-fill:#853b50}
+@media(max-width:700px){.novel-owner-shade{padding:10px}.novel-owner-dialog{padding:20px;max-height:94dvh}.novel-master-editor .master-editor-grid{grid-template-columns:1fr}.novel-master-editor .master-reading-controls button{width:100%}}

@@ -9,6 +9,8 @@ export interface OwnerRemovalRequest {
   title: string;
   /** Keep Master Controls open after deleting one explicitly selected copy. */
   fromMaster?: boolean;
+  /** Reuse master backup checks but return to the library, not Master Controls. */
+  fromNovelDetails?: boolean;
 }
 
 interface Props {
