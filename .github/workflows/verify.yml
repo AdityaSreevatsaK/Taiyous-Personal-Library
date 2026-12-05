@@ -199,3 +199,46 @@ jobs:
           # Unexpected HIGH/CRITICAL findings still make CI red.
           npm audit --audit-level=low --json > /tmp/taiyou-audit.json || true
           node scripts/check_dev_audit.cjs /tmp/taiyou-audit.json
+  smart-reader-preview:
+    # This experimental matrix runs only on the named feature PR. Normal
+    # production release and security gates are unchanged.
+    if: github.event_name == 'pull_request' && github.head_ref == 'feature/smart-reader-formatting' && github.event.pull_request.head.repo.full_name == github.repository
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            browser: chromium
+          - os: windows-latest
+            browser: chromium
+          - os: windows-latest
+            browser: firefox
+          - os: macos-latest
+            browser: webkit
+    name: Reader preview (${{ matrix.os }}, ${{ matrix.browser }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      VITE_READER_PREVIEW: 'true'
+      PREVIEW_BROWSERS: ${{ matrix.browser }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Build actual isolated preview
+        run: |
+          npm ci --no-fund --no-audit
+          npm run build
+      - name: Install browser harness without touching application lockfile
+        shell: bash
+        run: |
+          npm install --prefix "$RUNNER_TEMP/taiyou-preview-tools" --no-fund --no-audit --save-exact playwright
+          node "$RUNNER_TEMP/taiyou-preview-tools/node_modules/playwright/cli.js" install "$PREVIEW_BROWSERS"
+          git diff --exit-code -- package.json package-lock.json
+      - name: Test compiled preview in desktop and mobile viewports
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/taiyou-preview-tools/node_modules/playwright/index.mjs
+        run: node scripts/run_smart_reader_preview_acceptance.mjs

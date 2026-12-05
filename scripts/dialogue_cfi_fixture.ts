@@ -22,6 +22,7 @@ export function runDialogueCfiChecks() {
     '<h2>Chapter 1</h2><p id="mixed">She said, “Wait <em>here</em>, please.” He didn’t move. "All right."</p>' +
     '<p>“Another paragraph,</p><p>“continues here.” Then she left.</p>' +
     '<p>‘Hello,’ he said. <strong>Unchanged</strong> after the quote.</p>' +
+    '<p>Are you leaving?</p><p>Yes, I have to.</p><p>– Stay here.</p><p>– I cannot.</p>' +
     '<pre>“Not prose”</pre><p>Unmatched “quote</p></body></html>';
   for (const mime of ['application/xhtml+xml', 'text/html'] as const) {
     const doc = new DOMParser().parseFromString(markup, mime);

@@ -1,5 +1,5 @@
 import { EpubCFI } from 'epubjs';
-import { dialogueRanges } from './dialogue';
+import { detectSpeech, type Evidence } from './smart-dialogue';
 
 type Segment = { node: Text; start: number; end: number };
 type Point = { node: Node; offset: number };
@@ -32,10 +32,10 @@ export function decorateDialogue(doc: Document): DialogueLocations | undefined {
     const nodes: Text[] = [];
     for (let node = walker.nextNode(); node; node = walker.nextNode())
       if (!(node.parentElement?.closest(EXCLUDED))) nodes.push(node as Text);
-    return { nodes, text: nodes.map(node => node.data).join('') };
+    return { nodes, text: nodes.map(node => node.data).join(''), explicitSpeech: block.matches('.dialogue, .direct-speech, [data-dialogue="true"]'), listItem: !!block.closest('li') };
   });
   if (entries.reduce((sum, item) => sum + item.text.length, 0) > 300000) return;
-  const ranges = dialogueRanges(entries.map(entry => entry.text));
+  const ranges = detectSpeech(entries);
   if (!ranges.some(spans => spans.length)) return;
 
   // Prepare all replacement nodes before changing anything in the live DOM.
@@ -65,32 +65,32 @@ export function decorateDialogue(doc: Document): DialogueLocations | undefined {
       while (spanIndex < spans.length && spans[spanIndex].end <= offset) spanIndex++;
       const local = [];
       for (let j = spanIndex; j < spans.length && spans[j].start < offset + length; j++) {
-        local.push({ start: Math.max(0, spans[j].start - offset), end: Math.min(length, spans[j].end - offset) });
+        local.push({ start: Math.max(0, spans[j].start - offset), end: Math.min(length, spans[j].end - offset), evidence: spans[j].evidence });
       }
       offset += length;
       if (!local.length || !length) continue;
       const original = sourceByLive.get(node);
       if (!original) return;
       const pieces: Segment[] = [], replacement: Node[] = [];
-      function append(start: number, end: number, quoted: boolean) {
+      function append(start: number, end: number, evidence?: Evidence) {
         if (end <= start) return;
         const text = doc.createTextNode(node.data.slice(start, end));
         pieces.push({ node: text, start, end });
         sourcePiece.set(text, { node: original!, start });
-        if (quoted) {
+        if (evidence) {
           const span = doc.createElementNS('http://www.w3.org/1999/xhtml', 'span');
-          span.setAttribute('data-taiyou-dialogue', '');
+          span.setAttribute('data-taiyou-dialogue', evidence);
           span.appendChild(text);
           replacement.push(span);
         } else replacement.push(text);
       }
       let cursor = 0;
       for (const range of local) {
-        append(cursor, range.start, false);
-        append(range.start, range.end, true);
+        append(cursor, range.start);
+        append(range.start, range.end, range.evidence);
         cursor = range.end;
       }
-      append(cursor, length, false);
+      append(cursor, length);
       piecesBySource.set(original, pieces);
       replacements.push({ old: node, replacement });
     }

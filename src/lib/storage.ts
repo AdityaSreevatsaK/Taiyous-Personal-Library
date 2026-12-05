@@ -3,6 +3,7 @@ import type { LibraryBook, ReaderSettings } from '../types';
 import { readerDefaultsForViewport } from '../types';
 import { isReaderTheme } from './themes';
 import { DEFAULT_DIALOGUE_STYLE, isDialogueStyle } from './dialogue';
+import { isDialogueDetection, isDialogueSensitivity } from './smart-dialogue';
 
 interface NovelDB extends DBSchema {
   books: { key: string; value: LibraryBook };
@@ -213,6 +214,8 @@ export function readSettings(): ReaderSettings {
     const readingWidth = widthFixNeeded ? 0 : (firstRunOfWidthEdition && legacyWidth === 680 ? 0 : legacyWidth);
     return {
       dialogueStyle: isDialogueStyle(saved.dialogueStyle) ? saved.dialogueStyle : DEFAULT_DIALOGUE_STYLE,
+      dialogueDetection: isDialogueDetection(saved.dialogueDetection) ? saved.dialogueDetection : 'quotes',
+      dialogueSensitivity: isDialogueSensitivity(saved.dialogueSensitivity) ? saved.dialogueSensitivity : 'balanced',
       theme: firstRunOfSepiaEdition ? 'sepia' : (isReaderTheme(saved.theme) ? saved.theme : defaults.theme),
       font: ['literary', 'classic', 'georgia', 'sans', 'clear'].includes(saved.font ?? '') ? saved.font! : defaults.font,
       fontSize: Number.isFinite(saved.fontSize) ? Math.min(170, Math.max(75, saved.fontSize!)) : defaults.fontSize,

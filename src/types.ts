@@ -6,6 +6,9 @@ export type FontChoice = 'literary' | 'classic' | 'georgia' | 'sans' | 'clear';
 
 export type DialogueStyle = 'original' | 'italic' | 'colour' | 'both' | 'weight';
 
+export type DialogueDetection = 'off' | 'quotes' | 'structure' | 'smart';
+export type DialogueSensitivity = 'conservative' | 'balanced' | 'aggressive';
+
 export interface ReaderSettings {
   theme: ReaderTheme;
   font: FontChoice;
@@ -14,6 +17,8 @@ export interface ReaderSettings {
   readingWidth: number;
   /** Optional for compatibility with pre-dialogue settings. */
   dialogueStyle?: DialogueStyle;
+  dialogueDetection?: DialogueDetection;
+  dialogueSensitivity?: DialogueSensitivity;
 }
 
 export interface NovelCatalogueMetadata {
@@ -103,6 +108,8 @@ export interface ChapterItem {
 export const DEFAULT_SETTINGS: ReaderSettings = {
   theme: 'sepia',
   dialogueStyle: 'both',
+  dialogueDetection: 'quotes',
+  dialogueSensitivity: 'balanced',
   font: 'literary',
   fontSize: 115,
   lineHeight: 1.65,
